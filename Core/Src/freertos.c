@@ -98,22 +98,22 @@ typedef struct
 #define MOTOR_MIN_DIAGONAL_SPEED_M_S        0.24f
 #define MOTOR_MIN_CREEP_SPEED_M_S           0.08f
 #define MOTOR_MIN_INNER_TURN_SPEED_M_S      0.07f
-#define MOTOR_DEFAULT_RAMP_UP_TIME_S        1.00f
+#define MOTOR_DEFAULT_RAMP_UP_TIME_S        2.00f
 #define MOTOR_DEFAULT_RAMP_DOWN_TIME_S      1.00f
 #define MOTOR_MIN_RAMP_SPAN_M_S             0.20f
 #define MOTOR_STOP_SETPOINT_EPS_M_S         0.004f
 #define MOTOR_STOP_MEASURED_EPS_M_S         0.040f
 #define MOTOR_REVERSE_SAFE_SPEED_M_S        0.050f
 
-#define PID_DEFAULT_KP_LEFT                22.0f
+#define PID_DEFAULT_KP_LEFT                26.0f
 #define PID_DEFAULT_KI_LEFT                45.0f
-#define PID_DEFAULT_KP_RIGHT               24.0f
+#define PID_DEFAULT_KP_RIGHT               28.0f
 #define PID_DEFAULT_KI_RIGHT               50.0f
-#define PID_DEFAULT_KD                      0.00f
-#define PID_DEFAULT_KF                     24.0f
-#define PID_DEFAULT_KF_RIGHT               26.0f
-#define PID_DEFAULT_DEADBAND_LEFT_PWM      12.00f
-#define PID_DEFAULT_DEADBAND_RIGHT_PWM     16.00f
+#define PID_DEFAULT_KD                      0.30f
+#define PID_DEFAULT_KF                     23.75f
+#define PID_DEFAULT_KF_RIGHT               22.50f
+#define PID_DEFAULT_DEADBAND_LEFT_PWM      11.00f
+#define PID_DEFAULT_DEADBAND_RIGHT_PWM     10.50f
 #define PID_DEFAULT_STICTION_BOOST_PWM      2.00f
 #define PID_TURN_EXTRA_DEADBAND_PWM         6.00f
 #define PID_TURN_STICTION_BOOST_PWM         5.00f
@@ -136,10 +136,10 @@ typedef struct
 #define PID_DERIVATIVE_LPF_ALPHA            0.20f
 
 /* 3rd PID Loop: Master (Left Wheel) -> Slave (Right Wheel) smooth speed & count lock */
-#define PID_MS_DEFAULT_KP                  12.0f
-#define PID_MS_DEFAULT_KI                  32.0f
+#define PID_MS_DEFAULT_KP                  16.0f
+#define PID_MS_DEFAULT_KI                  40.0f
 #define PID_MS_DEFAULT_KD                   0.00f
-#define PID_SYNC_DEFAULT_KP_POS            16.0f
+#define PID_SYNC_DEFAULT_KP_POS            22.0f
 #define PID_SYNC_MAX_POS_WINDOW_M           0.25f
 #define PID_MS_MAX_TRIM_PERCENT            30.0f
 #define PID_MS_DERIVATIVE_LPF_ALPHA         0.15f
