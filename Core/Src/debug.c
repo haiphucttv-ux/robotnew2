@@ -16,6 +16,9 @@
 #define ENCODER_HALL_TIMER_HZ           100000.0f
 #define ENCODER_TIMER_WRAP_GUARD_MS     600U
 #define ENCODER_TICKS_PER_MS            100U
+/* Minimum physically plausible period per Hall step: 150 ticks = 1.5 ms (~3.84 m/s max). */
+#define ENCODER_MIN_STEP_PERIOD_TICKS   150U
+#define ENCODER_MAX_VALID_SPEED_M_S     3.5f
 
 volatile int32_t g_encoder_left_count = 0;
 volatile int32_t g_encoder_right_count = 0;
@@ -404,7 +407,12 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
                     (s_left_pending_ticks > 0U))
                 {
                     uint32_t guarded_ticks = s_left_pending_ticks;
+                    uint32_t min_ticks = ENCODER_MIN_STEP_PERIOD_TICKS * step_mag;
 
+                    if (guarded_ticks < min_ticks)
+                    {
+                        guarded_ticks = min_ticks;
+                    }
                     if (s_left_consecutive_valid_steps < 250U)
                     {
                         s_left_consecutive_valid_steps++;
@@ -524,7 +532,12 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
                     (s_right_pending_ticks > 0U))
                 {
                     uint32_t guarded_ticks = s_right_pending_ticks;
+                    uint32_t min_ticks = ENCODER_MIN_STEP_PERIOD_TICKS * step_mag;
 
+                    if (guarded_ticks < min_ticks)
+                    {
+                        guarded_ticks = min_ticks;
+                    }
                     if (s_right_consecutive_valid_steps < 250U)
                     {
                         s_right_consecutive_valid_steps++;
@@ -752,6 +765,15 @@ void Encoder_UpdateTelemetry(void)
                 g_encoder_left_counts_per_revolution;
             float raw_m_s = raw_mm_s * 0.001f;
 
+            if (raw_m_s > ENCODER_MAX_VALID_SPEED_M_S)
+            {
+                raw_m_s = ENCODER_MAX_VALID_SPEED_M_S;
+            }
+            else if (raw_m_s < -ENCODER_MAX_VALID_SPEED_M_S)
+            {
+                raw_m_s = -ENCODER_MAX_VALID_SPEED_M_S;
+            }
+
             g_encoder_left_raw_speed_m_s = raw_m_s;
             if ((left_cps_f == 0.0f) && (left_idle_ms >= ENCODER_ZERO_SPEED_TIMEOUT_MS))
             {
@@ -796,6 +818,15 @@ void Encoder_UpdateTelemetry(void)
                 (right_cps_f * g_encoder_right_wheel_circumference_mm) /
                 g_encoder_right_counts_per_revolution;
             float raw_m_s = raw_mm_s * 0.001f;
+
+            if (raw_m_s > ENCODER_MAX_VALID_SPEED_M_S)
+            {
+                raw_m_s = ENCODER_MAX_VALID_SPEED_M_S;
+            }
+            else if (raw_m_s < -ENCODER_MAX_VALID_SPEED_M_S)
+            {
+                raw_m_s = -ENCODER_MAX_VALID_SPEED_M_S;
+            }
 
             g_encoder_right_raw_speed_m_s = raw_m_s;
             if ((right_cps_f == 0.0f) && (right_idle_ms >= ENCODER_ZERO_SPEED_TIMEOUT_MS))

@@ -11,6 +11,8 @@
 #define PS2_PRESSURE_ID       0x79U
 #define PS2_ANALOG_MARKER     0x5AU
 #define PS2_BUTTON_L1_MASK    0x04U
+#define PS2_DPAD_BYTE_SHIFT     4U
+#define PS2_DPAD_NIBBLE_MASK  0x0FU
 
 #define PS2_CLOCK_LOW_US        4U
 #define PS2_CLOCK_HIGH_US       4U
@@ -24,6 +26,8 @@ static uint8_t ps2_tim5_started = 0U;
 /* Bien theo doi khi debug */
 volatile uint8_t g_ps2_last_mode = 0U;
 volatile uint8_t g_ps2_last_marker = 0U;
+volatile uint8_t g_ps2_last_dpad_byte = 0xFFU;
+volatile uint8_t g_ps2_last_dpad_mask = 0U;
 volatile uint8_t g_ps2_last_l1_byte = 0U;
 volatile uint8_t g_ps2_last_lx = 128U;
 volatile uint8_t g_ps2_last_ly = 128U;
@@ -173,6 +177,7 @@ uint8_t PS2_ReadState(uint8_t *lx, uint8_t *ly, uint8_t *l1_pressed)
 
     g_ps2_last_mode = response[1];
     g_ps2_last_marker = response[2];
+    g_ps2_last_dpad_byte = response[3];
     g_ps2_last_l1_byte = response[4];
     g_ps2_last_lx = response[7];
     g_ps2_last_ly = response[8];
@@ -180,12 +185,14 @@ uint8_t PS2_ReadState(uint8_t *lx, uint8_t *ly, uint8_t *l1_pressed)
 
     if (response[2] != PS2_ANALOG_MARKER)
     {
+        g_ps2_last_dpad_mask = 0U;
         g_ps2_invalid_count++;
         return 0U;
     }
 
     if ((response[1] != PS2_ANALOG_ID) && (response[1] != PS2_PRESSURE_ID))
     {
+        g_ps2_last_dpad_mask = 0U;
         g_ps2_invalid_count++;
         return 0U;
     }
@@ -193,10 +200,19 @@ uint8_t PS2_ReadState(uint8_t *lx, uint8_t *ly, uint8_t *l1_pressed)
     *lx = response[7];
     *ly = response[8];
     *l1_pressed = ((response[4] & PS2_BUTTON_L1_MASK) == 0U) ? 1U : 0U;
+    /* Byte 3 bits 4..7 are active-low: bit4=UP, bit5=RIGHT, bit6=DOWN, bit7=LEFT */
+    g_ps2_last_dpad_mask =
+        (uint8_t)(((uint8_t)(~response[3]) >> PS2_DPAD_BYTE_SHIFT) & PS2_DPAD_NIBBLE_MASK);
 
     g_ps2_last_frame_ok = 1U;
     g_ps2_valid_count++;
     return 1U;
+}
+
+/* Tra ve bitmask active-high cua 4 phim D-pad: bit0=UP, bit1=RIGHT, bit2=DOWN, bit3=LEFT. */
+uint8_t PS2_GetDpadMask(void)
+{
+    return (g_ps2_last_frame_ok != 0U) ? g_ps2_last_dpad_mask : 0U;
 }
 
 uint8_t PS2_Init(void)

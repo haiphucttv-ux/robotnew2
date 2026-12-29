@@ -225,7 +225,11 @@ void MX_TIM3_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN TIM3_Init 2 */
-  /* User code: count every transition of the XORed three-phase Hall signal. */
+  /* User code: count every transition of the XORed three-phase Hall signal
+   * and enable max hardware digital filter (CKD=DIV4, IC1F=15 -> ~9.5 us)
+   * to reject BLDC PWM switching noise and Hall edge bounce. */
+  MODIFY_REG(htim3.Instance->CR1, TIM_CR1_CKD, TIM_CLOCKDIVISION_DIV4);
+  MODIFY_REG(htim3.Instance->CCMR1, TIM_CCMR1_IC1F, (15U << TIM_CCMR1_IC1F_Pos));
   __HAL_TIM_SET_CAPTUREPOLARITY(&htim3,
                                 TIM_CHANNEL_1,
                                 TIM_ICPOLARITY_BOTHEDGE);
@@ -277,7 +281,11 @@ void MX_TIM4_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN TIM4_Init 2 */
-  /* User code: count every transition of the XORed three-phase Hall signal. */
+  /* User code: count every transition of the XORed three-phase Hall signal
+   * and enable max hardware digital filter (CKD=DIV4, IC1F=15 -> ~9.5 us)
+   * to reject BLDC PWM switching noise and Hall edge bounce. */
+  MODIFY_REG(htim4.Instance->CR1, TIM_CR1_CKD, TIM_CLOCKDIVISION_DIV4);
+  MODIFY_REG(htim4.Instance->CCMR1, TIM_CCMR1_IC1F, (15U << TIM_CCMR1_IC1F_Pos));
   __HAL_TIM_SET_CAPTUREPOLARITY(&htim4,
                                 TIM_CHANNEL_1,
                                 TIM_ICPOLARITY_BOTHEDGE);

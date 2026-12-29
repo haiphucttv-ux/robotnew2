@@ -57,6 +57,12 @@ typedef struct
 #define PS2_AXIS_CENTER                   128U
 #define PS2_VALID_FRAMES_TO_CONNECT         3U
 #define PS2_RECONFIGURE_AFTER_INVALID     100U
+#define PS2_DPAD_UP_MASK                 0x01U
+#define PS2_DPAD_RIGHT_MASK              0x02U
+#define PS2_DPAD_DOWN_MASK               0x04U
+#define PS2_DPAD_LEFT_MASK               0x08U
+#define PS2_DPAD_ALL_MASK                0x0FU
+#define PS2_DPAD_SPEED_SCALE             0.50f
 
 /* Keep both open-loop and PID motor PWM within the 50% safety limit. */
 #define MOTOR_PWM_MAX_PERCENT              50U
@@ -157,6 +163,7 @@ volatile uint8_t g_ps2_connected = 0U;
 volatile uint8_t g_ps2_lx = PS2_AXIS_CENTER;
 volatile uint8_t g_ps2_ly = PS2_AXIS_CENTER;
 volatile uint8_t g_ps2_l1_pressed = 0U;
+volatile uint8_t g_ps2_dpad_mask = 0U;
 
 /* Open-loop ramp state & hardware direction memory */
 static int16_t s_motor_left_applied = 0;
@@ -249,6 +256,7 @@ extern uint8_t PS2_ReadState(
     uint8_t *ly,
     uint8_t *l1_pressed
 );
+extern uint8_t PS2_GetDpadMask(void);
 
 void StartPS2Task(void const *argument);
 void StartMotorControlTask(void const *argument);
@@ -954,6 +962,53 @@ static void Robot_MotorControl_OpenLoopUpdate(uint8_t ps2_connected,
         return;
     }
 
+    {
+        uint8_t dpad = (uint8_t)(g_ps2_dpad_mask & PS2_DPAD_ALL_MASK);
+
+        if (dpad != 0U)
+        {
+            int16_t dpad_linear_pwm = (int16_t)(MOTOR_PWM_MAX_PERCENT / 2U);
+            int16_t dpad_turn_pwm = (int16_t)(MOTOR_TURN_MAX_PERCENT / 2U);
+
+            switch (dpad)
+            {
+                case PS2_DPAD_UP_MASK:
+                    left_target = dpad_linear_pwm;
+                    right_target = dpad_linear_pwm;
+                    break;
+                case PS2_DPAD_DOWN_MASK:
+                    left_target = (int16_t)(-dpad_linear_pwm);
+                    right_target = (int16_t)(-dpad_linear_pwm);
+                    break;
+                case PS2_DPAD_RIGHT_MASK:
+                    left_target = dpad_turn_pwm;
+                    right_target = (int16_t)(-dpad_turn_pwm);
+                    break;
+                case PS2_DPAD_LEFT_MASK:
+                    left_target = (int16_t)(-dpad_turn_pwm);
+                    right_target = dpad_turn_pwm;
+                    break;
+                default:
+                    /* Multiple D-pad buttons pressed simultaneously -> safe stop */
+                    left_target = 0;
+                    right_target = 0;
+                    break;
+            }
+
+            g_motor_left_target = left_target;
+            g_motor_right_target = right_target;
+            s_motor_left_applied = Motor_RampToward(s_motor_left_applied,
+                                                    left_target,
+                                                    &s_motor_left_last_ramp_tick);
+            s_motor_right_applied = Motor_RampToward(s_motor_right_applied,
+                                                     right_target,
+                                                     &s_motor_right_last_ramp_tick);
+            Motor_WriteOutputsFloat((float)s_motor_left_applied,
+                                    (float)s_motor_right_applied);
+            return;
+        }
+    }
+
     linear = Joystick_ToRange(ly,
                               JOYSTICK_Y_INVERT,
                               (int16_t)MOTOR_PWM_MAX_PERCENT);
@@ -1095,6 +1150,50 @@ static void Robot_ComputeVelocitySetpoints(uint8_t mode,
         *out_left_m_s = target_max;
         *out_right_m_s = target_max;
         return;
+    }
+
+    /* Left D-pad override (requires L1 held): 4 cardinal directions at 1/2 joystick speed.
+     * Pressing 2+ D-pad buttons simultaneously commands a safe stop (0 m/s). */
+    {
+        uint8_t dpad = (uint8_t)(g_ps2_dpad_mask & PS2_DPAD_ALL_MASK);
+
+        if (dpad != 0U)
+        {
+            float dpad_linear = target_max * PS2_DPAD_SPEED_SCALE;
+            float turn_max = 0.55f * target_max;
+            float dpad_turn;
+
+            if (turn_max > MOTOR_MAX_TURN_SPEED_M_S)
+            {
+                turn_max = MOTOR_MAX_TURN_SPEED_M_S;
+            }
+            dpad_turn = turn_max * PS2_DPAD_SPEED_SCALE;
+
+            switch (dpad)
+            {
+                case PS2_DPAD_UP_MASK:
+                    *out_left_m_s = dpad_linear;
+                    *out_right_m_s = dpad_linear;
+                    break;
+                case PS2_DPAD_DOWN_MASK:
+                    *out_left_m_s = -dpad_linear;
+                    *out_right_m_s = -dpad_linear;
+                    break;
+                case PS2_DPAD_RIGHT_MASK:
+                    *out_left_m_s = dpad_turn;
+                    *out_right_m_s = -dpad_turn;
+                    break;
+                case PS2_DPAD_LEFT_MASK:
+                    *out_left_m_s = -dpad_turn;
+                    *out_right_m_s = dpad_turn;
+                    break;
+                default:
+                    *out_left_m_s = 0.0f;
+                    *out_right_m_s = 0.0f;
+                    break;
+            }
+            return;
+        }
     }
 
     /* MOTOR_MODE_PS2_PID: map joystick above creep threshold up to target_max (0.5 m/s)
@@ -1555,6 +1654,7 @@ void StartPS2Task(void const *argument)
         g_ps2_lx = PS2_AXIS_CENTER;
         g_ps2_ly = PS2_AXIS_CENTER;
         g_ps2_l1_pressed = 0U;
+        g_ps2_dpad_mask = 0U;
 
         osDelay(500U);
     }
@@ -1581,6 +1681,7 @@ void StartPS2Task(void const *argument)
                 g_ps2_lx = lx;
                 g_ps2_ly = ly;
                 g_ps2_l1_pressed = l1;
+                g_ps2_dpad_mask = PS2_GetDpadMask();
             }
             else
             {
@@ -1589,6 +1690,7 @@ void StartPS2Task(void const *argument)
                 g_ps2_lx = PS2_AXIS_CENTER;
                 g_ps2_ly = PS2_AXIS_CENTER;
                 g_ps2_l1_pressed = 0U;
+                g_ps2_dpad_mask = 0U;
             }
         }
         else
@@ -1600,6 +1702,7 @@ void StartPS2Task(void const *argument)
             g_ps2_lx = PS2_AXIS_CENTER;
             g_ps2_ly = PS2_AXIS_CENTER;
             g_ps2_l1_pressed = 0U;
+            g_ps2_dpad_mask = 0U;
 
             if (invalid_frames < PS2_RECONFIGURE_AFTER_INVALID)
             {
