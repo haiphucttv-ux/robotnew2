@@ -1,5 +1,5 @@
 Middlewares/USB_Device_Library/usbd_core.o: \
- C:/Users/haiph/Downloads/robotnew2/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_core.c \
+ C:/Users/Admin/Downloads/robotnew2/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_core.c \
  ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_core.h \
  ../../USB_DEVICE/Target/usbd_conf.h ../../Core/Inc/main.h \
  ../../Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal.h \

@@ -20,6 +20,19 @@ RM := rm -rf
 -include Application/User/Startup/subdir.mk
 -include Application/User/LWIP/Target/subdir.mk
 -include Application/User/LWIP/App/subdir.mk
+-include Application/User/Debug/Middlewares/USB_Device_Library/subdir.mk
+-include Application/User/Debug/Middlewares/LwIP/subdir.mk
+-include Application/User/Debug/Middlewares/FreeRTOS/subdir.mk
+-include Application/User/Debug/Drivers/STM32F7xx_HAL_Driver/subdir.mk
+-include Application/User/Debug/Drivers/CMSIS/subdir.mk
+-include Application/User/Debug/Drivers/BSP/Components/subdir.mk
+-include Application/User/Debug/Application/User/USB_DEVICE/Target/subdir.mk
+-include Application/User/Debug/Application/User/USB_DEVICE/App/subdir.mk
+-include Application/User/Debug/Application/User/Startup/subdir.mk
+-include Application/User/Debug/Application/User/LWIP/Target/subdir.mk
+-include Application/User/Debug/Application/User/LWIP/App/subdir.mk
+-include Application/User/Debug/Application/User/Core/subdir.mk
+-include Application/User/Debug/subdir.mk
 -include Application/User/Core/subdir.mk
 -include objects.mk
 
@@ -69,8 +82,8 @@ all: main-build
 main-build: robotnew2.elf secondary-outputs
 
 # Tool invocations
-robotnew2.elf robotnew2.map: $(OBJS) $(USER_OBJS) C:\Users\haiph\Downloads\robotnew2\STM32CubeIDE\STM32F767ZITX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
-	arm-none-eabi-gcc -o "robotnew2.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m7 -T"C:\Users\haiph\Downloads\robotnew2\STM32CubeIDE\STM32F767ZITX_FLASH.ld" --specs=nosys.specs -Wl,-Map="robotnew2.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+robotnew2.elf robotnew2.map: $(OBJS) $(USER_OBJS) C:\Users\Admin\Downloads\robotnew2\STM32CubeIDE\STM32F767ZITX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
+	arm-none-eabi-gcc -o "robotnew2.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m7 -T"C:\Users\Admin\Downloads\robotnew2\STM32CubeIDE\STM32F767ZITX_FLASH.ld" --specs=nosys.specs -Wl,-Map="robotnew2.map" -Wl,--gc-sections -static -z noexecstack --specs=nano.specs -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
 	@echo 'Finished building target: $@'
 	@echo ' '
 

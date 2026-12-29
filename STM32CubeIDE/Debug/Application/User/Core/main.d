@@ -1,5 +1,5 @@
 Application/User/Core/main.o: \
- C:/Users/haiph/Downloads/robotnew2/Core/Src/main.c ../../Core/Inc/main.h \
+ C:/Users/Admin/Downloads/robotnew2/Core/Src/main.c ../../Core/Inc/main.h \
  ../../Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal.h \
  ../../Core/Inc/stm32f7xx_hal_conf.h \
  ../../Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_rcc.h \
@@ -97,7 +97,8 @@ Application/User/Core/main.o: \
  ../../Core/Inc/rtc.h ../../Core/Inc/spi.h ../../Core/Inc/tim.h \
  ../../Core/Inc/usart.h ../../USB_DEVICE/App/usb_device.h \
  ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_def.h \
- ../../USB_DEVICE/Target/usbd_conf.h ../../Core/Inc/gpio.h
+ ../../USB_DEVICE/Target/usbd_conf.h ../../Core/Inc/gpio.h \
+ ../../Core/Inc/debug.h
 ../../Core/Inc/main.h:
 ../../Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal.h:
 ../../Core/Inc/stm32f7xx_hal_conf.h:
@@ -205,3 +206,4 @@ Application/User/Core/main.o: \
 ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_def.h:
 ../../USB_DEVICE/Target/usbd_conf.h:
 ../../Core/Inc/gpio.h:
+../../Core/Inc/debug.h:

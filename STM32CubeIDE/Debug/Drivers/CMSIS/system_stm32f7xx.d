@@ -1,5 +1,5 @@
 Drivers/CMSIS/system_stm32f7xx.o: \
- C:/Users/haiph/Downloads/robotnew2/Core/Src/system_stm32f7xx.c \
+ C:/Users/Admin/Downloads/robotnew2/Core/Src/system_stm32f7xx.c \
  ../../Drivers/CMSIS/Device/ST/STM32F7xx/Include/stm32f7xx.h \
  ../../Drivers/CMSIS/Device/ST/STM32F7xx/Include/stm32f767xx.h \
  ../../Drivers/CMSIS/Include/core_cm7.h \

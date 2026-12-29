@@ -1,6 +1,6 @@
 Application/User/USB_DEVICE/App/usbd_cdc_if.o: \
- C:/Users/haiph/Downloads/robotnew2/USB_DEVICE/App/usbd_cdc_if.c \
- C:/Users/haiph/Downloads/robotnew2/USB_DEVICE/App/usbd_cdc_if.h \
+ C:/Users/Admin/Downloads/robotnew2/USB_DEVICE/App/usbd_cdc_if.c \
+ C:/Users/Admin/Downloads/robotnew2/USB_DEVICE/App/usbd_cdc_if.h \
  ../../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc/usbd_cdc.h \
  ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h \
  ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_def.h \
@@ -49,7 +49,7 @@ Application/User/USB_DEVICE/App/usbd_cdc_if.o: \
  ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_core.h \
  ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h \
  ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlreq.h
-C:/Users/haiph/Downloads/robotnew2/USB_DEVICE/App/usbd_cdc_if.h:
+C:/Users/Admin/Downloads/robotnew2/USB_DEVICE/App/usbd_cdc_if.h:
 ../../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc/usbd_cdc.h:
 ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h:
 ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_def.h:

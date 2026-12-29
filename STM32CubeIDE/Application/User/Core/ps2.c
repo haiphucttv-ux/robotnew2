@@ -14,7 +14,7 @@
 
 #define PS2_CLOCK_LOW_US        4U
 #define PS2_CLOCK_HIGH_US       4U
-#define PS2_BYTE_DELAY_US      15U
+#define PS2_BYTE_DELAY_US      20U
 
 #define PS2_INIT_PROBE_COUNT    5U
 

@@ -1,5 +1,6 @@
 "./Application/User/Core/adc.o"
 "./Application/User/Core/can.o"
+"./Application/User/Core/debug.o"
 "./Application/User/Core/dma.o"
 "./Application/User/Core/freertos.o"
 "./Application/User/Core/gpio.o"

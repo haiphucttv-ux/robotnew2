@@ -104,7 +104,16 @@ void MX_TIM1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN TIM1_Init 2 */
-
+  /* Restore proven 10 kHz PWM frequency with 2400 steps (~0.042% resolution) for ZS-X11H:
+   * TIM1CLK = 216 MHz -> 216 MHz / ((8 + 1) * (2399 + 1)) = 10,000 Hz.
+   */
+  __HAL_TIM_SET_PRESCALER(&htim1, 8U);
+  __HAL_TIM_SET_AUTORELOAD(&htim1, 2399U);
+  __HAL_TIM_ENABLE_OCxPRELOAD(&htim1, TIM_CHANNEL_1);
+  __HAL_TIM_ENABLE_OCxPRELOAD(&htim1, TIM_CHANNEL_4);
+  SET_BIT(htim1.Instance->CR1, TIM_CR1_ARPE);
+  htim1.Instance->EGR = TIM_EGR_UG;
+  __HAL_TIM_CLEAR_FLAG(&htim1, TIM_FLAG_UPDATE);
   /* USER CODE END TIM1_Init 2 */
   HAL_TIM_MspPostInit(&htim1);
 
@@ -216,7 +225,10 @@ void MX_TIM3_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN TIM3_Init 2 */
-
+  /* User code: count every transition of the XORed three-phase Hall signal. */
+  __HAL_TIM_SET_CAPTUREPOLARITY(&htim3,
+                                TIM_CHANNEL_1,
+                                TIM_ICPOLARITY_BOTHEDGE);
   /* USER CODE END TIM3_Init 2 */
 
 }
@@ -265,7 +277,10 @@ void MX_TIM4_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN TIM4_Init 2 */
-
+  /* User code: count every transition of the XORed three-phase Hall signal. */
+  __HAL_TIM_SET_CAPTUREPOLARITY(&htim4,
+                                TIM_CHANNEL_1,
+                                TIM_ICPOLARITY_BOTHEDGE);
   /* USER CODE END TIM4_Init 2 */
 
 }
@@ -442,7 +457,12 @@ void HAL_TIM_MspPostInit(TIM_HandleTypeDef* timHandle)
     HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
   /* USER CODE BEGIN TIM1_MspPostInit 1 */
-
+    GPIO_InitStruct.Pin = TIM1_CH1_LEFT_WHEEL_PWM_Pin|TIM1_CH4_RIGHT_WHEEL_PWM_Pin;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+    GPIO_InitStruct.Alternate = GPIO_AF1_TIM1;
+    HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
   /* USER CODE END TIM1_MspPostInit 1 */
   }
   else if(timHandle->Instance==TIM2)

@@ -1,0 +1,12 @@
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:116:6:vApplicationGetIdleTaskMemory	1
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:133:6:MX_FREERTOS_Init	1
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:198:6:StartDefaultTask	1
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:225:16:Motor_Abs16	1
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:230:16:Joystick_ToPercent	4
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:253:16:Joystick_ToFullTurn	4
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:274:16:Motor_RampToward	9
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:302:13:Motor_WriteOne	10
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:334:13:Motor_WriteOutputs	6
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:360:13:Motor_StopImmediate	2
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:378:13:Robot_MotorControl_Update	7
+C:/Users/haiph/Downloads/robotnew2/Core/Src/freertos.c:447:6:StartPS2Task	7

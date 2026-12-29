@@ -1,0 +1,10 @@
+C:/Users/Admin/Downloads/robotnew2/Core/Src/debug.c:101:16:Encoder_ReadLeftHallState	4
+C:/Users/Admin/Downloads/robotnew2/Core/Src/debug.c:121:16:Encoder_ReadRightHallState	4
+C:/Users/Admin/Downloads/robotnew2/Core/Src/debug.c:141:15:Encoder_HallStateIndex	7
+C:/Users/Admin/Downloads/robotnew2/Core/Src/debug.c:156:15:Encoder_HallStep	7
+C:/Users/Admin/Downloads/robotnew2/Core/Src/debug.c:188:17:Encoder_SaturatingAddU32	2
+C:/Users/Admin/Downloads/robotnew2/Core/Src/debug.c:197:16:Encoder_RoundFloatToI32	4
+C:/Users/Admin/Downloads/robotnew2/Core/Src/debug.c:210:6:Encoder_Init	7
+C:/Users/Admin/Downloads/robotnew2/Core/Src/debug.c:311:6:HAL_TIM_IC_CaptureCallback	41
+C:/Users/Admin/Downloads/robotnew2/Core/Src/debug.c:568:14:Encoder_EstimateCps	13
+C:/Users/Admin/Downloads/robotnew2/Core/Src/debug.c:632:6:Encoder_UpdateTelemetry	16

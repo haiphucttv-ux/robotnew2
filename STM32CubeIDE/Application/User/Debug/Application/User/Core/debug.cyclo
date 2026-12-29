@@ -1,0 +1,5 @@
+C:/Users/haiph/Downloads/robotnew2/Core/Src/debug.c:40:16:Debug_ReadHallState	4
+C:/Users/haiph/Downloads/robotnew2/Core/Src/debug.c:65:13:Debug_SendText	3
+C:/Users/haiph/Downloads/robotnew2/Core/Src/debug.c:76:6:Debug_Init	3
+C:/Users/haiph/Downloads/robotnew2/Core/Src/debug.c:115:6:Debug_Process	6
+C:/Users/haiph/Downloads/robotnew2/Core/Src/debug.c:207:6:HAL_TIM_IC_CaptureCallback	5

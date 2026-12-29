@@ -1,5 +1,5 @@
 Application/User/LWIP/Target/ethernetif.o: \
- C:/Users/haiph/Downloads/robotnew2/LWIP/Target/ethernetif.c \
+ C:/Users/Admin/Downloads/robotnew2/LWIP/Target/ethernetif.c \
  ../../Core/Inc/main.h \
  ../../Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal.h \
  ../../Core/Inc/stm32f7xx_hal_conf.h \
@@ -91,7 +91,7 @@ Application/User/LWIP/Target/ethernetif.o: \
  ../../Middlewares/Third_Party/LwIP/src/include/lwip/prot/ip4.h \
  ../../Middlewares/Third_Party/LwIP/src/include/lwip/prot/etharp.h \
  ../../Middlewares/Third_Party/LwIP/src/include/lwip/ethip6.h \
- C:/Users/haiph/Downloads/robotnew2/LWIP/Target/ethernetif.h \
+ C:/Users/Admin/Downloads/robotnew2/LWIP/Target/ethernetif.h \
  ../../Drivers/BSP/Components/lan8742/lan8742.h \
  ../../Middlewares/Third_Party/LwIP/src/include/lwip/tcpip.h
 ../../Core/Inc/main.h:
@@ -185,6 +185,6 @@ Application/User/LWIP/Target/ethernetif.o: \
 ../../Middlewares/Third_Party/LwIP/src/include/lwip/prot/ip4.h:
 ../../Middlewares/Third_Party/LwIP/src/include/lwip/prot/etharp.h:
 ../../Middlewares/Third_Party/LwIP/src/include/lwip/ethip6.h:
-C:/Users/haiph/Downloads/robotnew2/LWIP/Target/ethernetif.h:
+C:/Users/Admin/Downloads/robotnew2/LWIP/Target/ethernetif.h:
 ../../Drivers/BSP/Components/lan8742/lan8742.h:
 ../../Middlewares/Third_Party/LwIP/src/include/lwip/tcpip.h:

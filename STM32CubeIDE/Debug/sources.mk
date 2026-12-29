@@ -23,6 +23,19 @@ C_DEPS :=
 # Every subdirectory with source files must be described here
 SUBDIRS := \
 Application/User/Core \
+Application/User/Debug/Application/User/Core \
+Application/User/Debug/Application/User/LWIP/App \
+Application/User/Debug/Application/User/LWIP/Target \
+Application/User/Debug/Application/User/Startup \
+Application/User/Debug/Application/User/USB_DEVICE/App \
+Application/User/Debug/Application/User/USB_DEVICE/Target \
+Application/User/Debug/Drivers/BSP/Components \
+Application/User/Debug/Drivers/CMSIS \
+Application/User/Debug/Drivers/STM32F7xx_HAL_Driver \
+Application/User/Debug/Middlewares/FreeRTOS \
+Application/User/Debug/Middlewares/LwIP \
+Application/User/Debug/Middlewares/USB_Device_Library \
+Application/User/Debug \
 Application/User/LWIP/App \
 Application/User/LWIP/Target \
 Application/User/Startup \

@@ -1,6 +1,6 @@
 Application/User/USB_DEVICE/App/usb_device.o: \
- C:/Users/haiph/Downloads/robotnew2/USB_DEVICE/App/usb_device.c \
- C:/Users/haiph/Downloads/robotnew2/USB_DEVICE/App/usb_device.h \
+ C:/Users/Admin/Downloads/robotnew2/USB_DEVICE/App/usb_device.c \
+ C:/Users/Admin/Downloads/robotnew2/USB_DEVICE/App/usb_device.h \
  ../../Drivers/CMSIS/Device/ST/STM32F7xx/Include/stm32f7xx.h \
  ../../Drivers/CMSIS/Device/ST/STM32F7xx/Include/stm32f767xx.h \
  ../../Drivers/CMSIS/Include/core_cm7.h \
@@ -49,11 +49,11 @@ Application/User/USB_DEVICE/App/usb_device.o: \
  ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h \
  ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_core.h \
  ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlreq.h \
- C:/Users/haiph/Downloads/robotnew2/USB_DEVICE/App/usbd_desc.h \
+ C:/Users/Admin/Downloads/robotnew2/USB_DEVICE/App/usbd_desc.h \
  ../../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc/usbd_cdc.h \
  ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h \
- C:/Users/haiph/Downloads/robotnew2/USB_DEVICE/App/usbd_cdc_if.h
-C:/Users/haiph/Downloads/robotnew2/USB_DEVICE/App/usb_device.h:
+ C:/Users/Admin/Downloads/robotnew2/USB_DEVICE/App/usbd_cdc_if.h
+C:/Users/Admin/Downloads/robotnew2/USB_DEVICE/App/usb_device.h:
 ../../Drivers/CMSIS/Device/ST/STM32F7xx/Include/stm32f7xx.h:
 ../../Drivers/CMSIS/Device/ST/STM32F7xx/Include/stm32f767xx.h:
 ../../Drivers/CMSIS/Include/core_cm7.h:
@@ -103,7 +103,7 @@ C:/Users/haiph/Downloads/robotnew2/USB_DEVICE/App/usb_device.h:
 ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h:
 ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_core.h:
 ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlreq.h:
-C:/Users/haiph/Downloads/robotnew2/USB_DEVICE/App/usbd_desc.h:
+C:/Users/Admin/Downloads/robotnew2/USB_DEVICE/App/usbd_desc.h:
 ../../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc/usbd_cdc.h:
 ../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h:
-C:/Users/haiph/Downloads/robotnew2/USB_DEVICE/App/usbd_cdc_if.h:
+C:/Users/Admin/Downloads/robotnew2/USB_DEVICE/App/usbd_cdc_if.h:
