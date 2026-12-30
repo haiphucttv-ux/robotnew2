@@ -21,9 +21,7 @@
 /* USER CODE BEGIN Includes */
 #include <math.h>
 #include <stdint.h>
-#ifdef ROBOT_MICROROS
 #include "robot_microros.h"
-#endif
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -135,6 +133,13 @@ typedef struct
 #define PID_PWM_MAX_SLEW_DOWN_PER_STEP      0.90f
 #define PID_DERIVATIVE_LPF_ALPHA            0.20f
 
+/* ROS 2 /cmd_vel safety timeout & fast ramp profile (Nav2 velocity_smoother handles jerk/accel) */
+#define ROS_CMD_VEL_TIMEOUT_MS              500U
+#define ROS_CMD_DEFAULT_RAMP_UP_TIME_S      0.25f
+#define ROS_CMD_DEFAULT_RAMP_DOWN_TIME_S    0.25f
+#define ROS_CMD_PWM_SLEW_DOWN_PER_STEP      2.00f
+#define ROS_CMD_PWM_SLEW_UP_PER_STEP        3.00f
+
 /* 3rd PID Loop: Master (Left Wheel) -> Slave (Right Wheel) smooth speed & count lock */
 #define PID_MS_DEFAULT_KP                  16.0f
 #define PID_MS_DEFAULT_KI                  40.0f
@@ -240,6 +245,19 @@ volatile float g_pid_right_output_percent = 0.0f;
 static WheelPID_State_t s_pid_left_state = {0};
 static WheelPID_State_t s_pid_right_state = {0};
 static uint32_t s_last_pid_update_tick = 0U;
+
+/* ROS 2 /cmd_vel state (protected with FreeRTOS critical section) */
+volatile float g_ros_ramp_up_time_s = ROS_CMD_DEFAULT_RAMP_UP_TIME_S;
+volatile float g_ros_ramp_down_time_s = ROS_CMD_DEFAULT_RAMP_DOWN_TIME_S;
+volatile uint8_t g_ros_cmd_active = 0U;
+volatile float g_ros_cmd_linear_x_m_s = 0.0f;
+volatile float g_ros_cmd_angular_z_rad_s = 0.0f;
+
+static float s_ros_cmd_linear_x = 0.0f;
+static float s_ros_cmd_angular_z = 0.0f;
+static uint32_t s_ros_cmd_last_tick_ms = 0U;
+static uint8_t s_ros_cmd_valid = 0U;
+static uint8_t s_last_cmd_source_ros = 0U;
 /* USER CODE END Variables */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -650,6 +668,8 @@ static void MasterSlavePID_Reset(MasterSlavePID_State_t *ms)
 static float WheelPID_RampSetpoint(WheelPID_State_t *pid,
                                    float target_sp,
                                    float measured_speed_m_s,
+                                   float ramp_up_time_s,
+                                   float ramp_down_time_s,
                                    float dt_s)
 {
     float current_sp = pid->ramped_setpoint_m_s;
@@ -658,7 +678,7 @@ static float WheelPID_RampSetpoint(WheelPID_State_t *pid,
     float abs_target;
     float max_step;
 
-    /* Force smooth 1.0s pass through 0.0 m/s before reversing wheel direction. */
+    /* Force smooth pass through 0.0 m/s before reversing wheel direction. */
     if (((current_sp > 0.0f) && (target_sp < 0.0f)) ||
         ((current_sp < 0.0f) && (target_sp > 0.0f)))
     {
@@ -679,8 +699,8 @@ static float WheelPID_RampSetpoint(WheelPID_State_t *pid,
 
     if (abs_target < abs_current)
     {
-        /* Smooth 1.0-second linear ramp-down from cruising speed to 0 (no abrupt stop). */
-        float ramp_down_s = Motor_ClampF(g_pid_ramp_down_time_s, 0.20f, 5.00f);
+        /* Smooth linear ramp-down from cruising speed to 0 (no abrupt stop). */
+        float ramp_down_s = Motor_ClampF(ramp_down_time_s, 0.10f, 5.00f);
         float span = (pid->ramp_span_speed_m_s > MOTOR_MIN_RAMP_SPAN_M_S)
                    ? pid->ramp_span_speed_m_s
                    : MOTOR_MIN_RAMP_SPAN_M_S;
@@ -688,8 +708,8 @@ static float WheelPID_RampSetpoint(WheelPID_State_t *pid,
     }
     else
     {
-        /* Smooth 1.0-second linear ramp-up from 0 to target speed (no abrupt lunge). */
-        float ramp_up_s = Motor_ClampF(g_pid_ramp_up_time_s, 0.20f, 5.00f);
+        /* Smooth linear ramp-up from 0 to target speed (no abrupt lunge). */
+        float ramp_up_s = Motor_ClampF(ramp_up_time_s, 0.10f, 5.00f);
         float span = (abs_target > MOTOR_MIN_RAMP_SPAN_M_S)
                    ? abs_target
                    : MOTOR_MIN_RAMP_SPAN_M_S;
@@ -736,6 +756,9 @@ static float WheelPID_Update(WheelPID_State_t *pid,
                              float stiction_boost_pwm,
                              float extra_pwm_trim_percent,
                              float slew_up_override,
+                             float slew_down_override,
+                             float ramp_up_time_s,
+                             float ramp_down_time_s,
                              float cpr,
                              float circumference_mm,
                              float dt_s,
@@ -785,31 +808,37 @@ static float WheelPID_Update(WheelPID_State_t *pid,
     kf = (kf < 0.0f) ? 0.0f : kf;
     deadband_pwm = Motor_ClampF(deadband_pwm, 0.0f, 28.0f);
 
-    ramped_sp = WheelPID_RampSetpoint(pid, target_m_s, measured_m_s, dt_s);
+    ramped_sp = WheelPID_RampSetpoint(pid,
+                                      target_m_s,
+                                      measured_m_s,
+                                      ramp_up_time_s,
+                                      ramp_down_time_s,
+                                      dt_s);
     pid->ramped_setpoint_m_s = ramped_sp;
     *out_ramped_sp = ramped_sp;
 
-    /* Clean zero cut-off only AFTER the 1.0s ramp-down reaches 0.0 m/s. */
+    /* Clean zero cut-off only AFTER the ramp-down reaches 0.0 m/s. */
     if ((fabsf(target_m_s) < MOTOR_STOP_SETPOINT_EPS_M_S) &&
         (fabsf(ramped_sp) < MOTOR_STOP_SETPOINT_EPS_M_S))
     {
+        float stop_slew_down = Motor_ClampF(slew_down_override, 0.20f, 10.0f);
         pid->integral = 0.0f;
         pid->d_filtered = 0.0f;
         pid->prev_measurement_m_s = measured_m_s;
         *out_error = -measured_m_s;
         *out_integral = 0.0f;
 
-        if (fabsf(pid->last_output_percent) <= PID_PWM_MAX_SLEW_DOWN_PER_STEP)
+        if (fabsf(pid->last_output_percent) <= stop_slew_down)
         {
             pid->last_output_percent = 0.0f;
         }
         else if (pid->last_output_percent > 0.0f)
         {
-            pid->last_output_percent -= PID_PWM_MAX_SLEW_DOWN_PER_STEP;
+            pid->last_output_percent -= stop_slew_down;
         }
         else
         {
-            pid->last_output_percent += PID_PWM_MAX_SLEW_DOWN_PER_STEP;
+            pid->last_output_percent += stop_slew_down;
         }
         return pid->last_output_percent;
     }
@@ -878,8 +907,9 @@ static float WheelPID_Update(WheelPID_State_t *pid,
     {
         float slew_up = Motor_ClampF(slew_up_override, 0.20f, 10.0f);
         float slew_down = (fabsf(target_m_s) >= 0.01f)
-                        ? PID_PWM_CRUISE_SLEW_DOWN_PER_STEP
-                        : PID_PWM_MAX_SLEW_DOWN_PER_STEP;
+                        ? fmaxf(PID_PWM_CRUISE_SLEW_DOWN_PER_STEP,
+                                Motor_ClampF(slew_down_override, 0.20f, 10.0f) * 0.5f)
+                        : Motor_ClampF(slew_down_override, 0.20f, 10.0f);
         float slew_min;
         float slew_max;
         float desired_output;
@@ -1412,6 +1442,40 @@ static float MasterSlavePID_Update(MasterSlavePID_State_t *ms,
     }
 }
 
+void Robot_RosCmdVel_Set(float linear_x_m_s, float angular_z_rad_s)
+{
+    if (!isfinite(linear_x_m_s) || !isfinite(angular_z_rad_s))
+    {
+        return;
+    }
+
+    linear_x_m_s = Motor_ClampF(linear_x_m_s,
+                                -MOTOR_MAX_ALLOWED_SPEED_M_S,
+                                MOTOR_MAX_ALLOWED_SPEED_M_S);
+    angular_z_rad_s = Motor_ClampF(angular_z_rad_s, -6.0f, 6.0f);
+
+    taskENTER_CRITICAL();
+    s_ros_cmd_linear_x = linear_x_m_s;
+    s_ros_cmd_angular_z = angular_z_rad_s;
+    s_ros_cmd_last_tick_ms = HAL_GetTick();
+    s_ros_cmd_valid = 1U;
+    g_ros_cmd_linear_x_m_s = linear_x_m_s;
+    g_ros_cmd_angular_z_rad_s = angular_z_rad_s;
+    taskEXIT_CRITICAL();
+}
+
+void Robot_RosCmdVel_Clear(void)
+{
+    taskENTER_CRITICAL();
+    s_ros_cmd_linear_x = 0.0f;
+    s_ros_cmd_angular_z = 0.0f;
+    s_ros_cmd_valid = 0U;
+    g_ros_cmd_linear_x_m_s = 0.0f;
+    g_ros_cmd_angular_z_rad_s = 0.0f;
+    g_ros_cmd_active = 0U;
+    taskEXIT_CRITICAL();
+}
+
 void Robot_MotorControl_Update(uint8_t ps2_connected,
                                uint8_t lx,
                                uint8_t ly,
@@ -1426,6 +1490,10 @@ void Robot_MotorControl_Update(uint8_t ps2_connected,
     float slave_sync_trim_percent = 0.0f;
     float left_slew_up;
     float right_slew_up;
+    float slew_down_eff = PID_PWM_MAX_SLEW_DOWN_PER_STEP;
+    float ramp_up_eff = g_pid_ramp_up_time_s;
+    float ramp_down_eff = g_pid_ramp_down_time_s;
+    uint8_t use_ros_ramp = 0U;
     float left_pwm_percent;
     float right_pwm_percent;
 
@@ -1439,6 +1507,8 @@ void Robot_MotorControl_Update(uint8_t ps2_connected,
         g_motor_right_target = 0;
         g_pid_left_setpoint_m_s = 0.0f;
         g_pid_right_setpoint_m_s = 0.0f;
+        g_ros_cmd_active = 0U;
+        s_last_cmd_source_ros = 0U;
         WheelPID_Reset(&s_pid_left_state, 0.0f);
         WheelPID_Reset(&s_pid_right_state, 0.0f);
         MasterSlavePID_Reset(&s_ms_pid_state);
@@ -1450,6 +1520,8 @@ void Robot_MotorControl_Update(uint8_t ps2_connected,
 
     if (mode == MOTOR_MODE_PS2_OPEN_LOOP)
     {
+        g_ros_cmd_active = 0U;
+        s_last_cmd_source_ros = 0U;
         WheelPID_Reset(&s_pid_left_state, g_encoder_left_speed_m_s);
         WheelPID_Reset(&s_pid_right_state, g_encoder_right_speed_m_s);
         MasterSlavePID_Reset(&s_ms_pid_state);
@@ -1474,13 +1546,83 @@ void Robot_MotorControl_Update(uint8_t ps2_connected,
         dt_s = (float)dt_ms * 0.001f;
     }
 
-    Robot_ComputeVelocitySetpoints(mode,
-                                   ps2_connected,
-                                   lx,
-                                   ly,
-                                   l1_pressed,
-                                   &left_sp_m_s,
-                                   &right_sp_m_s);
+    /* Priority:
+     * 1. PS2 connected + L1 held -> immediate manual override (keeps 2.0s/1.0s PS2 ramp).
+     * 2. Otherwise, in MOTOR_MODE_PS2_PID, accept fresh /cmd_vel (<= 500 ms) with fast ROS ramp.
+     * 3. Other modes (PS2_FIXED_SPEED, AUTO_FIXED_SPEED) keep existing behavior. */
+    if ((mode == MOTOR_MODE_PS2_PID) && !((ps2_connected != 0U) && (l1_pressed != 0U)))
+    {
+        float ros_v = 0.0f;
+        float ros_w = 0.0f;
+        uint8_t ros_fresh = 0U;
+
+        taskENTER_CRITICAL();
+        if ((s_ros_cmd_valid != 0U) &&
+            ((uint32_t)(now - s_ros_cmd_last_tick_ms) <= ROS_CMD_VEL_TIMEOUT_MS))
+        {
+            ros_v = s_ros_cmd_linear_x;
+            ros_w = s_ros_cmd_angular_z;
+            ros_fresh = 1U;
+        }
+        taskEXIT_CRITICAL();
+
+        if (ros_fresh != 0U)
+        {
+            float target_max = Motor_ClampF(g_pid_target_speed_m_s,
+                                            0.0f,
+                                            MOTOR_MAX_ALLOWED_SPEED_M_S);
+            float wheel_sep = (g_robot_wheel_separation_m > 0.05f)
+                            ? g_robot_wheel_separation_m
+                            : ROBOT_DEFAULT_WHEEL_SEPARATION_M;
+            float max_abs;
+
+            /* ROS REP-103 differential drive inverse kinematics (+angular.z = CCW left) */
+            left_sp_m_s = ros_v - (0.5f * ros_w * wheel_sep);
+            right_sp_m_s = ros_v + (0.5f * ros_w * wheel_sep);
+
+            /* Preserve turn curvature if either wheel exceeds target_max */
+            max_abs = fmaxf(fabsf(left_sp_m_s), fabsf(right_sp_m_s));
+            if ((max_abs > target_max) && (max_abs > 1e-6f))
+            {
+                float scale = target_max / max_abs;
+                left_sp_m_s *= scale;
+                right_sp_m_s *= scale;
+            }
+
+            g_ros_cmd_active = 1U;
+            s_last_cmd_source_ros = 1U;
+            use_ros_ramp = 1U;
+        }
+        else
+        {
+            left_sp_m_s = 0.0f;
+            right_sp_m_s = 0.0f;
+            g_ros_cmd_active = 0U;
+            if (s_last_cmd_source_ros != 0U)
+            {
+                use_ros_ramp = 1U;
+                if ((fabsf(s_pid_left_state.ramped_setpoint_m_s) < MOTOR_STOP_SETPOINT_EPS_M_S) &&
+                    (fabsf(s_pid_right_state.ramped_setpoint_m_s) < MOTOR_STOP_SETPOINT_EPS_M_S) &&
+                    (fabsf(s_pid_left_state.last_output_percent) < 0.1f) &&
+                    (fabsf(s_pid_right_state.last_output_percent) < 0.1f))
+                {
+                    s_last_cmd_source_ros = 0U;
+                }
+            }
+        }
+    }
+    else
+    {
+        g_ros_cmd_active = 0U;
+        s_last_cmd_source_ros = 0U;
+        Robot_ComputeVelocitySetpoints(mode,
+                                       ps2_connected,
+                                       lx,
+                                       ly,
+                                       l1_pressed,
+                                       &left_sp_m_s,
+                                       &right_sp_m_s);
+    }
 
     g_pid_left_setpoint_m_s = left_sp_m_s;
     g_pid_right_setpoint_m_s = right_sp_m_s;
@@ -1498,6 +1640,15 @@ void Robot_MotorControl_Update(uint8_t ps2_connected,
         left_slew_up = Motor_ClampF(g_pid_pwm_slew_up_per_step, 0.20f, 10.0f);
         right_slew_up = PID_PWM_RIGHT_SLEW_UP_PER_STEP;
 
+        if (use_ros_ramp != 0U)
+        {
+            ramp_up_eff = g_ros_ramp_up_time_s;
+            ramp_down_eff = g_ros_ramp_down_time_s;
+            slew_down_eff = ROS_CMD_PWM_SLEW_DOWN_PER_STEP;
+            left_slew_up = fmaxf(left_slew_up, ROS_CMD_PWM_SLEW_UP_PER_STEP);
+            right_slew_up = fmaxf(right_slew_up, ROS_CMD_PWM_SLEW_UP_PER_STEP);
+        }
+
         if (is_inplace_turn != 0U)
         {
             kp_left_eff *= PID_TURN_KP_MULTIPLIER;
@@ -1507,11 +1658,14 @@ void Robot_MotorControl_Update(uint8_t ps2_connected,
             db_left_eff += PID_TURN_EXTRA_DEADBAND_PWM;
             db_right_eff += PID_TURN_EXTRA_DEADBAND_PWM;
             stiction_eff += PID_TURN_STICTION_BOOST_PWM;
-            left_slew_up = PID_TURN_PWM_SLEW_UP_PER_STEP;
-            right_slew_up = PID_TURN_PWM_SLEW_UP_PER_STEP;
+            if (use_ros_ramp == 0U)
+            {
+                left_slew_up = PID_TURN_PWM_SLEW_UP_PER_STEP;
+                right_slew_up = PID_TURN_PWM_SLEW_UP_PER_STEP;
+            }
         }
 
-        /* 1. Master Wheel (Left): 1.0s linear ramp-up / 1.0s ramp-down velocity PID */
+        /* 1. Master Wheel (Left): linear ramp-up / ramp-down velocity PID */
         left_pwm_percent = WheelPID_Update(&s_pid_left_state,
                                            left_sp_m_s,
                                            g_encoder_left_speed_m_s,
@@ -1523,6 +1677,9 @@ void Robot_MotorControl_Update(uint8_t ps2_connected,
                                            stiction_eff,
                                            0.0f,
                                            left_slew_up,
+                                           slew_down_eff,
+                                           ramp_up_eff,
+                                           ramp_down_eff,
                                            g_encoder_left_counts_per_revolution,
                                            g_encoder_left_wheel_circumference_mm,
                                            dt_s,
@@ -1548,7 +1705,7 @@ void Robot_MotorControl_Update(uint8_t ps2_connected,
                 Motor_ClampF(right_turn_sign * 14.0f * turn_mag_err, -20.0f, 20.0f);
         }
 
-        /* 3. Slave Wheel (Right): 1.0s linear ramp base PID + Master-Slave PID PWM trim */
+        /* 3. Slave Wheel (Right): linear ramp base PID + Master-Slave PID PWM trim */
         right_pwm_percent = WheelPID_Update(&s_pid_right_state,
                                             right_sp_m_s,
                                             g_encoder_right_speed_m_s,
@@ -1560,6 +1717,9 @@ void Robot_MotorControl_Update(uint8_t ps2_connected,
                                             stiction_eff,
                                             slave_sync_trim_percent,
                                             right_slew_up,
+                                            slew_down_eff,
+                                            ramp_up_eff,
+                                            ramp_down_eff,
                                             g_encoder_right_counts_per_revolution,
                                             g_encoder_right_wheel_circumference_mm,
                                             dt_s,

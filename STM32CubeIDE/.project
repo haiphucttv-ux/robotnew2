@@ -776,5 +776,20 @@
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/Core/Src/robot_microros.c</locationURI>
 		</link>
+		<link>
+			<name>Application/User/Core/microros_time.c</name>
+			<type>1</type>
+			<locationURI>PROJECT_LOC/micro_ros_stm32cubemx_utils/extra_sources/microros_time.c</locationURI>
+		</link>
+		<link>
+			<name>Application/User/Core/microros_allocators.c</name>
+			<type>1</type>
+			<locationURI>PROJECT_LOC/micro_ros_stm32cubemx_utils/extra_sources/microros_allocators.c</locationURI>
+		</link>
+		<link>
+			<name>Application/User/Core/custom_memory_manager.c</name>
+			<type>1</type>
+			<locationURI>PROJECT_LOC/micro_ros_stm32cubemx_utils/extra_sources/custom_memory_manager.c</locationURI>
+		</link>
 	</linkedResources>
 </projectDescription>

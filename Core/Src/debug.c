@@ -2,6 +2,7 @@
 
 #include "tim.h"
 
+#include <math.h>
 #include <stdint.h>
 
 /*
@@ -71,10 +72,21 @@ volatile float g_encoder_right_speed_mm_s = 0.0f;
 volatile float g_encoder_left_speed_m_s = 0.0f;
 volatile float g_encoder_right_speed_m_s = 0.0f;
 volatile float g_robot_linear_speed_m_s = 0.0f;
+volatile float g_robot_angular_speed_rad_s = 0.0f;
+volatile float g_robot_wheel_separation_m = ROBOT_DEFAULT_WHEEL_SEPARATION_M;
+volatile float g_robot_odom_x_m = 0.0f;
+volatile float g_robot_odom_y_m = 0.0f;
+volatile float g_robot_odom_yaw_rad = 0.0f;
 volatile float g_encoder_left_distance_mm = 0.0f;
 volatile float g_encoder_right_distance_mm = 0.0f;
 volatile uint8_t g_encoder_tim3_start_status = 0U;
 volatile uint8_t g_encoder_tim4_start_status = 0U;
+
+static double s_odom_x_m = 0.0;
+static double s_odom_y_m = 0.0;
+static double s_odom_yaw_rad = 0.0;
+static float s_odom_vx_m_s = 0.0f;
+static float s_odom_vyaw_rad_s = 0.0f;
 
 static uint8_t s_encoder_left_previous_state = 0U;
 static uint8_t s_encoder_right_previous_state = 0U;
@@ -210,6 +222,53 @@ static int32_t Encoder_RoundFloatToI32(float value)
     return (int32_t)((value >= 0.0f) ? (value + 0.5f) : (value - 0.5f));
 }
 
+static double Robot_WrapAngleRad(double angle_rad)
+{
+    const double pi = 3.14159265358979323846;
+    const double two_pi = 6.28318530717958647692;
+
+    while (angle_rad > pi)
+    {
+        angle_rad -= two_pi;
+    }
+    while (angle_rad < -pi)
+    {
+        angle_rad += two_pi;
+    }
+    return angle_rad;
+}
+
+void Robot_Odometry_Reset(void)
+{
+    __disable_irq();
+    s_odom_x_m = 0.0;
+    s_odom_y_m = 0.0;
+    s_odom_yaw_rad = 0.0;
+    s_odom_vx_m_s = 0.0f;
+    s_odom_vyaw_rad_s = 0.0f;
+    g_robot_odom_x_m = 0.0f;
+    g_robot_odom_y_m = 0.0f;
+    g_robot_odom_yaw_rad = 0.0f;
+    g_robot_angular_speed_rad_s = 0.0f;
+    __enable_irq();
+}
+
+void Robot_Odometry_GetSnapshot(Robot_Odometry_t *out)
+{
+    if (out == NULL)
+    {
+        return;
+    }
+
+    __disable_irq();
+    out->x_m = s_odom_x_m;
+    out->y_m = s_odom_y_m;
+    out->yaw_rad = s_odom_yaw_rad;
+    out->vx_m_s = s_odom_vx_m_s;
+    out->vyaw_rad_s = s_odom_vyaw_rad_s;
+    __enable_irq();
+}
+
 void Encoder_Init(void)
 {
     uint32_t now = HAL_GetTick();
@@ -230,6 +289,11 @@ void Encoder_Init(void)
     {
         g_encoder_right_wheel_circumference_mm = ENCODER_DEFAULT_WHEEL_CIRCUMFERENCE_MM;
     }
+    if (g_robot_wheel_separation_m <= 0.05f)
+    {
+        g_robot_wheel_separation_m = ROBOT_DEFAULT_WHEEL_SEPARATION_M;
+    }
+    Robot_Odometry_Reset();
 
     g_encoder_left_count = 0;
     g_encoder_right_count = 0;
@@ -864,6 +928,55 @@ void Encoder_UpdateTelemetry(void)
 
     g_robot_linear_speed_m_s =
         0.5f * (g_encoder_left_speed_m_s + g_encoder_right_speed_m_s);
+
+    /* Differential-drive midpoint (RK2) odometry integration (ROS REP-103: +yaw = CCW left) */
+    {
+        double wheel_sep = (g_robot_wheel_separation_m > 0.05f)
+                         ? (double)g_robot_wheel_separation_m
+                         : (double)ROBOT_DEFAULT_WHEEL_SEPARATION_M;
+        double d_left_m = 0.0;
+        double d_right_m = 0.0;
+        double d_center;
+        double d_theta;
+        double theta_mid;
+        double next_x;
+        double next_y;
+        double next_yaw;
+        float vx = g_robot_linear_speed_m_s;
+        float vyaw = (g_encoder_right_speed_m_s - g_encoder_left_speed_m_s) / (float)wheel_sep;
+
+        if ((g_encoder_left_counts_per_revolution > 0.0f) &&
+            (g_encoder_left_wheel_circumference_mm > 0.0f))
+        {
+            d_left_m = ((double)left_delta * (double)g_encoder_left_wheel_circumference_mm) /
+                       (1000.0 * (double)g_encoder_left_counts_per_revolution);
+        }
+        if ((g_encoder_right_counts_per_revolution > 0.0f) &&
+            (g_encoder_right_wheel_circumference_mm > 0.0f))
+        {
+            d_right_m = ((double)right_delta * (double)g_encoder_right_wheel_circumference_mm) /
+                        (1000.0 * (double)g_encoder_right_counts_per_revolution);
+        }
+
+        d_center = 0.5 * (d_right_m + d_left_m);
+        d_theta = (d_right_m - d_left_m) / wheel_sep;
+        theta_mid = s_odom_yaw_rad + (0.5 * d_theta);
+        next_x = s_odom_x_m + (d_center * cos(theta_mid));
+        next_y = s_odom_y_m + (d_center * sin(theta_mid));
+        next_yaw = Robot_WrapAngleRad(s_odom_yaw_rad + d_theta);
+
+        __disable_irq();
+        s_odom_x_m = next_x;
+        s_odom_y_m = next_y;
+        s_odom_yaw_rad = next_yaw;
+        s_odom_vx_m_s = vx;
+        s_odom_vyaw_rad_s = vyaw;
+        g_robot_odom_x_m = (float)next_x;
+        g_robot_odom_y_m = (float)next_y;
+        g_robot_odom_yaw_rad = (float)next_yaw;
+        g_robot_angular_speed_rad_s = vyaw;
+        __enable_irq();
+    }
 
     s_last_left_encoder_count = left_encoder_count;
     s_last_right_encoder_count = right_encoder_count;

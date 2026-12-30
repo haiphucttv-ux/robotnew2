@@ -17,6 +17,7 @@ extern "C" {
 #define ENCODER_DEFAULT_COUNTS_PER_REV          90.0f
 #define ENCODER_DEFAULT_WHEEL_DIAMETER_MM       165.0f
 #define ENCODER_DEFAULT_WHEEL_CIRCUMFERENCE_MM  (3.14159265f * ENCODER_DEFAULT_WHEEL_DIAMETER_MM)
+#define ROBOT_DEFAULT_WHEEL_SEPARATION_M        0.375f
 
 /* Control & velocity sampling period (50 Hz) and zero-speed timeout (500 ms for smooth slow crawl). */
 #define ENCODER_TELEMETRY_PERIOD_MS             20U
@@ -87,8 +88,22 @@ extern volatile float g_encoder_right_speed_mm_s;
 extern volatile float g_encoder_left_speed_m_s;
 extern volatile float g_encoder_right_speed_m_s;
 extern volatile float g_robot_linear_speed_m_s;
+extern volatile float g_robot_angular_speed_rad_s;
+extern volatile float g_robot_wheel_separation_m;
+extern volatile float g_robot_odom_x_m;
+extern volatile float g_robot_odom_y_m;
+extern volatile float g_robot_odom_yaw_rad;
 extern volatile float g_encoder_left_distance_mm;
 extern volatile float g_encoder_right_distance_mm;
+
+typedef struct
+{
+    double x_m;
+    double y_m;
+    double yaw_rad;
+    float vx_m_s;
+    float vyaw_rad_s;
+} Robot_Odometry_t;
 extern volatile uint8_t g_encoder_tim3_start_status;
 extern volatile uint8_t g_encoder_tim4_start_status;
 
@@ -134,6 +149,8 @@ extern volatile float g_pid_right_output_percent;
 
 void Encoder_Init(void);
 void Encoder_UpdateTelemetry(void);
+void Robot_Odometry_Reset(void);
+void Robot_Odometry_GetSnapshot(Robot_Odometry_t *out);
 
 #ifdef __cplusplus
 }
