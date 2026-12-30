@@ -1,7 +1,7 @@
-﻿# STM32 ↔ Ubuntu 24.04 qua micro-ROS Jazzy
+# STM32 ↔ Ubuntu 24.04 qua micro-ROS Jazzy
 
-STM32 chạy micro-ROS Client qua cổng Ethernet, dùng IP tĩnh 192.168.1.67/24.
-Ubuntu chạy Agent ở UDP 8888. Firmware mặc định trỏ tới 192.168.1.100.
+STM32 chạy micro-ROS Client qua cổng Ethernet, dùng IP tĩnh 192.168.4.150/24.
+Ubuntu chạy Agent ở UDP 8888. Firmware mặc định trỏ tới 192.168.4.100.
 Node /robotnew2_stm32 gửi bộ đếm UInt32 lên /robotnew2/heartbeat mỗi giây.
 Task tự thử lại khi Agent mất kết nối. Điều khiển động cơ vẫn qua PS2.
 
@@ -37,10 +37,10 @@ Có thể build cấu hình PS2 cũ khi chưa bật symbol ROBOT_MICROROS.
 ## 2. Chạy Agent trên Ubuntu
 
 Nối Ethernet STM32 với Ubuntu hoặc cùng switch. Nếu nối trực tiếp, gán
-192.168.1.100/24 cho cổng Ethernet của Ubuntu. Dùng ip -br addr để xem tên cổng.
+192.168.4.100/24 cho cổng Ethernet của Ubuntu. Dùng ip -br addr để xem tên cổng.
 
 ```bash
-sudo ip addr add 192.168.1.100/24 dev <ten-cong-ethernet>
+sudo ip addr add 192.168.4.100/24 dev <ten-cong-ethernet>
 sudo ip link set <ten-cong-ethernet> up
 docker run --rm --network host -v /dev/shm:/dev/shm \
   microros/micro-ros-agent:jazzy udp4 --port 8888 -v6
