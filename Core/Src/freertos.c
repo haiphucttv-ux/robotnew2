@@ -73,7 +73,7 @@ typedef struct
 
 /* Joystick calibration & direction polarities:
  * Unified positive = FORWARD across joystick, setpoint, PID PWM, and encoders:
- * - Left wheel forward  (encoder +): PF15 = HIGH (dir_invert = 0)
+ * - Left wheel forward  (encoder +): PF2  = HIGH (dir_invert = 0)
  * - Right wheel forward (encoder +): PF14 = LOW  (dir_invert = 1)
  * - PS2 stick UP (ly = 0)   -> +1.0 (forward)   (JOYSTICK_Y_INVERT = 1)
  * - PS2 stick RIGHT (lx=255)-> +1.0 (turn right)(JOYSTICK_X_INVERT = 0)
